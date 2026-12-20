@@ -326,3 +326,33 @@ document.querySelectorAll('form.mc-signup').forEach(wireMailchimpForm);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   }
 })();
+
+// Analytics: send an "article_read" event when a reader reaches the end of a newsletter article.
+(function () {
+  const stories = document.querySelectorAll('.issue-body .story');
+  if (!stories.length || !('IntersectionObserver' in window)) return;
+  const issueEl = document.querySelector('.issue-sub');
+  const issue = issueEl ? issueEl.textContent.trim() : location.pathname;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      io.unobserve(entry.target);
+      const story = entry.target.closest('.story');
+      const heading = story && story.querySelector('h2');
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'article_read', {
+          article_title: heading ? heading.textContent.trim() : '',
+          article_id: story ? story.id : '',
+          issue: issue
+        });
+      }
+    });
+  }, { threshold: 1 });
+  stories.forEach((story) => {
+    const marker = document.createElement('div');
+    marker.setAttribute('aria-hidden', 'true');
+    marker.style.height = '1px';
+    story.appendChild(marker);
+    io.observe(marker);
+  });
+})();
